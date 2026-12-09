@@ -1,6 +1,6 @@
 # Ember
 
-A streaming chatbot that runs on Cloudflare Workers and Workers AI. The same Worker serves a responsive browser client and a small chat API. Choose Llama 3.1 8B or Llama 3.3 70B, stop a reply, copy formatted answers, and resume a conversation from History.
+Ember is an AI chatbot built on Cloudflare Workers and Workers AI. The same Worker serves a responsive browser client and a small chat API. Choose Llama 3.1 8B or Llama 3.3 70B, cancel a pending request, copy formatted answers, and resume a conversation from History.
 
 ## Try it locally
 
@@ -36,7 +36,7 @@ Wrangler prints the deployed URL. To deploy from Cloudflare Workers Builds inste
 ## How it works
 
 - The browser sends a JSON POST to `/api/chat` with a model alias (`quick` or `deep`) and alternating user and assistant messages. Enter sends a message. Shift+Enter inserts a line break.
-- The Worker checks the origin, body size, conversation structure and model. It adds its own system instruction and calls the [Workers AI binding](https://developers.cloudflare.com/workers-ai/configuration/bindings/). The response streams to the browser as server-sent events.
+- The Worker checks the origin, body size, conversation structure and model. It adds its own system instruction and calls the [Workers AI binding](https://developers.cloudflare.com/workers-ai/configuration/bindings/). The Worker returns one JSON object with a `reply` field. The browser displays the entire answer at once.
 - The browser keeps the 30 most recently updated chats in local storage. Anyone with access to the same browser profile can read them. Only recent context travels with each request. The app has no conversation database. Deleting a local chat does not affect Cloudflare's processing of earlier requests.
 - The client restores the original prompt on cancellation or interruption. It renders model text using DOM text nodes, with basic support for bold, inline code and fenced code.
 
@@ -48,4 +48,4 @@ Deployment enables a public workers.dev endpoint. The [rate limiter](https://dev
 
 ## Smoke test
 
-Send “Remember the word apricot.” Then ask “Which word did I give you?” Verify the response streams, open a new chat, and restore the first one through History. Repeat with the other model. Automated tests use mocked bindings and do not verify account access or live model availability.
+Send “Remember the word apricot.” Then ask “Which word did I give you?” Verify each answer appears in full, open a new chat, and restore the first one through History. Repeat with the other model. Automated tests use mocked bindings and do not verify account access or live model availability.

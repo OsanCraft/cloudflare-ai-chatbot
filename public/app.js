@@ -181,7 +181,7 @@ form.onsubmit = async e => {
   const question = bubble("user", prompt);
   const reply = bubble("assistant", "Thinking…");
   scroll();
-  let answer = "", failure = "Connection interrupted. Send your message again.";
+  let failure = "Connection interrupted. Send your message again.";
   const timeout = setTimeout(() => controller.abort("timeout"), 90000);
   try {
     const result = await fetch("/api/chat", {
@@ -192,13 +192,7 @@ form.onsubmit = async e => {
       failure = (await result.json()).error || failure;
       throw new Error("Chat request failed");
     }
-    await readReply(result.body, token => {
-      if (running !== controller) return;
-      const follow = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 90;
-      answer += token;
-      reply.textContent = answer;
-      if (follow) scroll();
-    });
+    const answer = await readReply(result);
     if (running !== controller) return;
     controller.signal.throwIfAborted();
     const follow = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 90;
@@ -208,7 +202,7 @@ form.onsubmit = async e => {
     current = chat;
     chats = [chat, ...chats.filter(c => c !== chat)].slice(0, 30);
     save();
-    if (follow) scroll();
+    if (follow) reply.scrollIntoView({ block: "nearest" });
   } catch {
     if (running !== controller) return;
     question.remove();

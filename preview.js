@@ -9,16 +9,7 @@ const types = { "/index.html":"text/html", "/app.js":"text/javascript", "/chat.j
 const env = {
   CHAT_LIMIT: { limit: async () => ({success:true}) },
   AI: { run: async (_, {messages}) => {
-    const words = ("**Local preview** — this is a simulated reply. You sent “" +
-      messages.at(-1).content + "” on turn " + messages.length / 2 + ".").split(" ");
-    return new ReadableStream({
-      async pull(controller) {
-        await new Promise(resolve => setTimeout(resolve, 65));
-        const frame = words.length ? JSON.stringify({response:words.shift()+" "}) : "[DONE]";
-        controller.enqueue(new TextEncoder().encode("data: " + frame + "\n\n"));
-        if (frame === "[DONE]") controller.close();
-      },
-    });
+    return { response: `**Local preview** — simulated answer to “${messages.at(-1).content}” on turn ${messages.length / 2}.` };
   }},
 };
 const origin = "http://127.0.0.1:8795";
@@ -33,7 +24,5 @@ createServer(async (req, res) => {
     body:req.method === "POST" ? Readable.toWeb(req) : undefined, duplex:"half"});
   const result = await worker.fetch(request,env);
   res.writeHead(result.status,Object.fromEntries(result.headers));
-  const output = Readable.fromWeb(result.body);
-  res.on("close", () => output.destroy());
-  output.pipe(res);
+  res.end(await result.text());
 }).listen(8795,"127.0.0.1", () => console.log("Simulated chat at "+origin));

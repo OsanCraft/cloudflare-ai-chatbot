@@ -36,15 +36,16 @@ test("reject model overrides, system messages and invalid turn sequences", async
 test("only approved models and fields reach inference", async () => {
   for (const model of ["quick","deep"]) {
     let args;
-    const res = await post({ model, messages: [{...user("Hello"), tools:["bad"]}] }, {
-      CHAT_LIMIT:allowed, AI:{run:async (...a) => { args = a; return new Response("data: [DONE]\n\n").body; }},
+    const res = await post({ model, stream:true, messages: [{...user("Hello"), tools:["bad"]}] }, {
+      CHAT_LIMIT:allowed, AI:{run:async (...a) => { args = a; return {response:"Hello 🌍!\nHow can I help?"}; }},
     });
     assert.match(args[0],model === "quick" ? /8b-instruct-fast/ : /70b-instruct-fp8-fast/);
     assert.equal(args[1].messages[0].role,"system");
     assert.deepEqual(args[1].messages[1],user("Hello"));
-    assert.equal(args[1].stream,true);
-    assert.match(res.headers.get("content-type"),/text\/event-stream/);
-    assert.equal(await res.text(),"data: [DONE]\n\n");
+    assert.equal(args[1].stream,false);
+    assert.match(res.headers.get("content-type"), /^application\/json/);
+    assert.deepEqual(await res.clone().json(), {reply:"Hello 🌍!\nHow can I help?"});
+    assert.equal(await readReply(res), "Hello 🌍!\nHow can I help?");
   }
 });
 
@@ -74,17 +75,20 @@ test("retain only complete recent turns within both limits", () => {
   assert.deepEqual(context([user("old"),assistant("old"),user("x".repeat(4000)),assistant("a".repeat(8000))],"q".repeat(4000)).length,3);
 });
 
-test("decode fragmented UTF-8, CRLF, metadata and both streaming formats", async () => {
-  const raw = ': ping\r\ndata: {"response":"🌍"}\r\n\r\ndata: {"choices":[{"delta":{"content":"!"}}]}\n\ndata: [DONE]';
-  const bytes = new TextEncoder().encode(raw);
-  const stream = new ReadableStream({start(c){ for (const b of bytes) c.enqueue(Uint8Array.of(b)); c.close(); }});
-  let text = "";
-  await readReply(stream,token=>{text+=token;});
-  assert.equal(text,"🌍!");
+test("accept completed chat completion messages", async () => {
+  const res = await post(good, { CHAT_LIMIT:allowed, AI:{run:async () =>
+    ({choices:[{message:{content:"Complete answer"}}]})} });
+  assert.equal(await readReply(res), "Complete answer");
 });
 
-test("empty, failed and truncated streams are never saved as complete", async () => {
-  for (const data of ["[DONE]",'{"error":"failed"}','{"response":"partial"}',"malformed"]) {
-    await assert.rejects(readReply(new Response("data: "+data+"\n\n").body,()=>{}));
+test("reject empty or malformed model output", async () => {
+  for (const output of [null, {}, {response:"  "}, {response:42}]) {
+    const res = await post(good, { CHAT_LIMIT:allowed, AI:{run:async () => output} });
+    assert.equal(res.status,502);
+    await assert.rejects(readReply(res));
   }
+});
+
+test("the client rejects incomplete JSON without displaying a partial reply", async () => {
+  await assert.rejects(readReply(new Response('{"reply":"unfinished')));
 });

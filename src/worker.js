@@ -13,25 +13,25 @@ function error(status, message, headers = {}) {
   });
 }
 
-// Enforce the cap even when a streaming request omits Content-Length.
+// Enforce the cap even when a request omits Content-Length.
 async function parseBody(request) {
   const max = 65536;
   if (Number(request.headers.get("content-length")) > max) throw new RangeError();
   if (!request.body) throw new SyntaxError();
   const reader = request.body.getReader();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let size = 0, text = "";
+  const bytes = new Uint8Array(max);
+  let size = 0;
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
-    size += value.byteLength;
-    if (size > max) {
+    if (size + value.byteLength > max) {
       await reader.cancel();
       throw new RangeError();
     }
-    text += decoder.decode(value, { stream: true });
+    bytes.set(value, size);
+    size += value.byteLength;
   }
-  return JSON.parse(text + decoder.decode());
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, size)));
 }
 
 function valid(messages) {
@@ -65,13 +65,15 @@ export default {
       const { success } = await env.CHAT_LIMIT.limit({ key });
       if (!success) return error(429, "Too many requests. Try again in a minute.", { "Retry-After": "60" });
       const messages = [system, ...payload.messages.map(({ role, content }) => ({ role, content }))];
-      const stream = await env.AI.run(models.get(payload.model), {
-        messages, stream: true, max_tokens: 1024,
+      const result = await env.AI.run(models.get(payload.model), {
+        messages, stream: false, max_tokens: 1024,
       });
-      if (!stream?.getReader) throw new Error("Expected a stream");
-      return new Response(stream, { headers: {
-        "Content-Type": "text/event-stream; charset=utf-8",
-        "Cache-Control": "no-store, no-transform",
+      const reply = result?.response ?? result?.choices?.[0]?.message?.content;
+      if (typeof reply !== "string" || !reply.trim()) {
+        return error(502, "No answer received. Please retry.");
+      }
+      return Response.json({ reply }, { headers: {
+        "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
       } });
     } catch {
