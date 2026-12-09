@@ -31,7 +31,7 @@ Open the URL printed by Wrangler. Send a message and a follow-up, then stop the 
 npm run deploy
 ```
 
-Wrangler prints the deployed URL. To deploy from Cloudflare Workers Builds instead, connect this repository, use the project name `cloudflare-ai-chatbot`, set the production branch to `main`, use `npm test` for the build and `npm run deploy` for deployment. No API key belongs in browser code.
+Wrangler prints the deployed URL. This repository uses Cloudflare Workers Builds for production. Each push to `main` runs `npm test` from the repository root. Only a successful test run proceeds to `npm run deploy`. Branch preview builds are disabled. The Worker name in `wrangler.jsonc` must match the Cloudflare project name, `cloudflare-ai-chatbot`. Keep deployment credentials out of browser code.
 
 ## How it works
 
