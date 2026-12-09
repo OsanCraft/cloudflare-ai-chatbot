@@ -1,2 +1,51 @@
-# cloudflare-ai-chatbot
-Ember — a streaming AI chatbot built on Cloudflare Workers and Workers AI, with local chat history and per-client rate limiting.
+# Ember
+
+A streaming chatbot that runs on Cloudflare Workers and Workers AI. The same Worker serves a responsive browser client and a small chat API. Choose Llama 3.1 8B or Llama 3.3 70B, stop a reply, copy formatted answers, and resume a conversation from History.
+
+## Try it locally
+
+Use Node.js 22 or later and npm. No build or package installation is needed for the offline preview or tests.
+
+```sh
+git clone https://github.com/OsanCraft/cloudflare-ai-chatbot.git
+cd cloudflare-ai-chatbot
+npm test
+npm run preview
+```
+
+Open [127.0.0.1:8795](http://127.0.0.1:8795). The preview uses the real request handler with simulated replies and a stub rate limiter. It never contacts a model. Press Ctrl+C to exit.
+
+## Run with Workers AI and deploy
+
+Sign in to a Cloudflare account with Workers AI access. The following scripts use Wrangler 4 via npx. The first run requires npm registry access.
+
+```sh
+npx wrangler@4 login
+npm run check
+npm run dev
+```
+
+Open the URL printed by Wrangler. Send a message and a follow-up, then stop the development server. The AI binding uses remote inference even during development and consumes account quota.
+
+```sh
+npm run deploy
+```
+
+Wrangler prints the deployed URL. To deploy from Cloudflare Workers Builds instead, connect this repository, use the project name `cloudflare-ai-chatbot`, set the production branch to `main`, use `npm test` for the build and `npm run deploy` for deployment. No API key belongs in browser code.
+
+## How it works
+
+- The browser sends a JSON POST to `/api/chat` with a model alias (`quick` or `deep`) and alternating user and assistant messages. Enter sends a message. Shift+Enter inserts a line break.
+- The Worker checks the origin, body size, conversation structure and model. It adds its own system instruction and calls the [Workers AI binding](https://developers.cloudflare.com/workers-ai/configuration/bindings/). The response streams to the browser as server-sent events.
+- The browser keeps the 30 most recently updated chats in local storage. Anyone with access to the same browser profile can read them. Only recent context travels with each request. The app has no conversation database. Deleting a local chat does not affect Cloudflare's processing of earlier requests.
+- The client restores the original prompt on cancellation or interruption. It renders model text using DOM text nodes, with basic support for bold, inline code and fenced code.
+
+## Operational limits
+
+The Worker accepts up to 64 KiB per request, 4,000 characters per prompt, 15 messages and 16,000 characters of context. Replies are capped at 1,024 generated tokens.
+
+Deployment enables a public workers.dev endpoint. The [rate limiter](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) allows approximately 10 requests per minute per IP per Cloudflare location. Shared networks can hit this limit together. It does not enforce a global spending cap. Review [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) before sharing the URL. For a private deployment, restrict access with Cloudflare Access.
+
+## Smoke test
+
+Send “Remember the word apricot.” Then ask “Which word did I give you?” Verify the response streams, open a new chat, and restore the first one through History. Repeat with the other model. Automated tests use mocked bindings and do not verify account access or live model availability.

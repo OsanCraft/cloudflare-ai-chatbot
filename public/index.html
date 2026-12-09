@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ember · AI Chat</title>
+  <link rel="icon" href="/ember.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/ember.svg" alt="">Ember</div>
+  <nav aria-label="Conversations">
+    <button id="history"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></svg>History</button>
+    <button id="new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New chat</button>
+  </nav>
+</header>
+<main>
+  <section id="intro">
+    <canvas width="900" height="560" aria-hidden="true"></canvas>
+    <h1>What’s on your mind?</h1>
+  </section>
+  <section id="thread" aria-label="Messages" tabindex="0" hidden></section>
+  <div id="panel">
+    <div id="notice" role="status"></div>
+    <form>
+      <textarea rows="2" maxlength="4000" placeholder="Ask Ember anything…" aria-label="Message Ember" required></textarea>
+      <div class="tools">
+        <label><svg viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+          <select aria-label="AI model">
+            <option value="quick">Llama 3.1 8B</option>
+            <option value="deep">Llama 3.3 70B</option>
+          </select>
+          <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </label>
+        <button id="send" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+      </div>
+    </form>
+    <div id="ideas">
+      <button data-prompt="Help me brainstorm five creative ideas for "><svg viewBox="0 0 24 24"><path d="M9 17c0-3-4-4-4-8a7 7 0 1 1 14 0c0 4-4 5-4 8zM10 21h4"/></svg>Brainstorm</button>
+      <button data-prompt="Help me write a clear and engaging "><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg>Write</button>
+      <button data-prompt="Walk me through this code and suggest improvements:\n"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg>Code</button>
+      <button data-prompt="Summarize the main points of this text in three bullets:\n"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h12M4 15h16M4 20h8"/></svg>Summarize</button>
+    </div>
+  </div>
+</main>
+<footer><svg viewBox="0 0 32 22"><path d="M4 17h23a4 4 0 0 0-2-8A9 9 0 0 0 8 8a5 5 0 0 0-6 6h16m5 0h7"/></svg>Powered by Cloudflare Workers AI</footer>
+<dialog aria-labelledby="title">
+  <div class="bar"><h2 id="title">Chat history</h2><button id="close" aria-label="Close history">×</button></div>
+  <p>Saved in this browser. Recent messages go to Cloudflare when you send a prompt.</p>
+  <div id="list"></div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "cloudflare-ai-chatbot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "preview": "node preview.js",
+    "dev": "npx --yes wrangler@4 dev",
+    "deploy": "npx --yes wrangler@4 deploy",
+    "check": "npx --yes wrangler@4 deploy --dry-run"
+  }
+}
