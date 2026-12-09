@@ -79,3 +79,45 @@ dialog p,.entry button:last-child { color:var(--muted); font-size:13px }
   footer { padding-block:8px }
 }
 @media(max-height:500px){ canvas,footer,#ideas { display:none } main:not(.active) { overflow:auto } }
+footer { gap:14px; padding:9px 0 max(14px,env(safe-area-inset-bottom)) }
+#install { color:#a33b14; font-size:13px; padding:9px 10px; gap:6px; border:1px solid #e5d9cf }
+#install svg { width:16px }
+#install-help { width:min(400px,94%); padding:24px; max-height:88dvh }
+#install-help h2 { font-size:21px }
+#install-help h3 { font-size:15px; margin:18px 0 4px }
+#install-help p { margin:0; line-height:1.55; color:#48443e; font-size:14px }
+#install-help .privacy { border-top:1px solid var(--line); margin-top:18px; padding-top:12px; font-size:13px }
+#scan { text-align:center; font-size:14px; margin:12px 0; color:#544f48 }
+#scan img { border-radius:12px; margin:0 auto 8px; display:block }
+#close,#dismiss { font-size:24px; padding:0; min-width:40px; min-height:40px }
+#offline { color:#93390f; text-align:center; margin:8px; font-size:14px }
+body { padding-top:env(safe-area-inset-top); padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
+main:not(.active) { overflow-y:auto; padding:0 3px }
+main:not(.active) #panel { padding-bottom:5px }
+main.active #panel { flex-shrink:0 }
+@media (pointer:coarse),(max-width:560px) {
+  button, #send { min-height:44px }
+  #send { width:44px }
+  select { font-size:16px }
+  #thread { padding-inline:4px }
+  .entry button:last-child { color:#9a3412 }
+  header { padding:12px 4vw }
+  footer { padding-top:5px }
+  #ideas { margin-bottom:14px }
+  main.active + footer { display:none }
+  main.active { padding-bottom:max(10px,env(safe-area-inset-bottom)) }
+  #intro canvas { width:min(250px,30dvh) }
+}
+@media (max-height:570px) {
+  #intro canvas, #ideas, footer { display:none }
+  header { padding-block:5px }
+  main.active form { padding:8px 12px }
+  main.active textarea { height:40px }
+  main.active .tools { margin-top:0 }
+}
+@media (max-width:365px) {
+  nav button { padding-inline:7px }
+  nav button svg { display:none }
+  #install-help { padding:15px }
+  #install-help h2 { font-size:18px }
+}

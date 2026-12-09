@@ -2,11 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#faf9f6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Ember">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/ember-180.png">
   <title>Ember · AI Chat</title>
   <link rel="icon" href="/ember.svg">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/install.js"></script>
 </head>
 <body>
 <header>
@@ -21,14 +28,16 @@
     <canvas width="900" height="560" aria-hidden="true"></canvas>
     <h1>What’s on your mind?</h1>
   </section>
-  <section id="thread" aria-label="Messages" tabindex="0" hidden></section>
+  <section id="thread" aria-label="Messages" aria-live="polite" tabindex="0" hidden></section>
   <div id="panel">
+    <div id="offline" role="status" hidden>Offline. You can read saved chats. Reconnect to send a message.</div>
     <div id="notice" role="status"></div>
     <form>
       <textarea rows="2" maxlength="4000" placeholder="Ask Ember anything…" aria-label="Message Ember" required></textarea>
       <div class="tools">
         <label><svg viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
           <select aria-label="AI model">
+            <option value="pro" selected>GPT-OSS 120B</option>
             <option value="quick">Llama 3.1 8B</option>
             <option value="deep">Llama 3.3 70B</option>
           </select>
@@ -45,11 +54,28 @@
     </div>
   </div>
 </main>
-<footer><svg viewBox="0 0 32 22"><path d="M4 17h23a4 4 0 0 0-2-8A9 9 0 0 0 8 8a5 5 0 0 0-6 6h16m5 0h7"/></svg>Powered by Cloudflare Workers AI</footer>
+<footer>
+  <span>Cloudflare Workers AI</span>
+  <button id="install" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Get the app</span></button>
+</footer>
 <dialog aria-labelledby="title">
   <div class="bar"><h2 id="title">Chat history</h2><button id="close" aria-label="Close history">×</button></div>
   <p>Saved in this browser. Recent messages go to Cloudflare when you send a prompt.</p>
   <div id="list"></div>
+</dialog>
+<dialog id="install-help" aria-labelledby="install-title">
+  <div class="bar"><h2 id="install-title">Ember on your phone</h2><button id="dismiss" aria-label="Close installation guide">×</button></div>
+  <figure id="scan" hidden>
+    <img width="188" height="188" src="/phone.svg" alt="QR code to open Ember on your phone">
+    <figcaption>Scan with your phone’s camera to open Ember.</figcaption>
+  </figure>
+  <section id="ios-guide"><h3>iPhone or iPad</h3>
+    <p>Open Ember in Safari. Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. If shown, turn on <strong>Open as Web App</strong> and tap <strong>Add</strong>.</p>
+  </section>
+  <section id="android-guide"><h3>Android</h3>
+    <p>Open Ember in Chrome. Tap the <strong>⋮</strong> menu, then <strong>Add to Home screen</strong> and <strong>Install</strong>.</p>
+  </section>
+  <p class="privacy">Chats stay on this device. New replies require internet access.</p>
 </dialog>
 </body>
 </html>

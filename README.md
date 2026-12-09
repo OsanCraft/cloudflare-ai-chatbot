@@ -1,6 +1,15 @@
 # Ember
 
-Ember is an AI chatbot built on Cloudflare Workers and Workers AI. The same Worker serves a responsive browser client and a small chat API. Choose Llama 3.1 8B or Llama 3.3 70B, cancel a pending request, copy formatted answers, and resume a conversation from History.
+Ember is an AI chatbot built on Cloudflare Workers and Workers AI. The same Worker serves a responsive browser client and a small chat API. Use GPT-OSS 120B by default or choose Llama 3.1 8B or Llama 3.3 70B, cancel a pending request, copy formatted answers, and resume a conversation from History.
+
+## Install on your phone
+
+Open [Ember](https://cloudflare-ai-chatbot.feonamusi.workers.dev/) and tap **Get the app**. On desktop, that button displays a QR code for your phone.
+
+- **iPhone or iPad** — In Safari, choose Share → Add to Home Screen → Add. Enable Open as Web App if shown.
+- **Android** — In Chrome, use the installation prompt or choose Add to Home screen → Install from the menu.
+
+Install on the device where you want to keep your conversations. Chat history stays in each browser or installed app and does not sync between devices. After the first online visit, a service worker caches the interface for offline reading on supported browsers. It never caches chat API requests or answers. Sending a prompt requires internet access.
 
 ## Try it locally
 
@@ -35,17 +44,17 @@ Wrangler prints the deployed URL. This repository uses Cloudflare Workers Builds
 
 ## How it works
 
-- The browser sends a JSON POST to `/api/chat` with a model alias (`quick` or `deep`) and alternating user and assistant messages. Enter sends a message. Shift+Enter inserts a line break.
+- The browser sends a JSON POST to `/api/chat` with a model alias (`pro`, `quick` or `deep`) and alternating user and assistant messages. Enter sends a message. Shift+Enter inserts a line break.
 - The Worker checks the origin, body size, conversation structure and model. It adds its own system instruction and calls the [Workers AI binding](https://developers.cloudflare.com/workers-ai/configuration/bindings/). The Worker returns one JSON object with a `reply` field. The browser displays the entire answer at once.
 - The browser keeps the 30 most recently updated chats in local storage. Anyone with access to the same browser profile can read them. Only recent context travels with each request. The app has no conversation database. Deleting a local chat does not affect Cloudflare's processing of earlier requests.
 - The client restores the original prompt on cancellation or interruption. It renders model text using DOM text nodes, with basic support for bold, inline code and fenced code.
 
 ## Operational limits
 
-The Worker accepts up to 64 KiB per request, 4,000 characters per prompt, 15 messages and 16,000 characters of context. Replies are capped at 1,024 generated tokens.
+The Worker accepts up to 64 KiB per request, 4,000 characters per prompt, 15 messages and 16,000 characters of context. GPT-OSS 120B has a 4,096-token generation budget, including reasoning. The Llama models each have a 1,024-token budget. The app only displays the final answer.
 
 Deployment enables a public workers.dev endpoint. The [rate limiter](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) allows approximately 10 requests per minute per IP per Cloudflare location. Shared networks can hit this limit together. It does not enforce a global spending cap. Review [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) before sharing the URL. For a private deployment, restrict access with Cloudflare Access.
 
 ## Smoke test
 
-Send “Remember the word apricot.” Then ask “Which word did I give you?” Verify each answer appears in full, open a new chat, and restore the first one through History. Repeat with the other model. Automated tests use mocked bindings and do not verify account access or live model availability.
+Send “Remember the word apricot.” Then ask “Which word did I give you?” Verify each answer appears in full, open a new chat, and restore the first one through History. Repeat with each model. Automated tests use mocked bindings and do not verify account access or live model availability.

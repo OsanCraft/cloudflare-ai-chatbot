@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Ember AI Chat",
+  "short_name": "Ember",
+  "description": "Chat with GPT-OSS 120B and Llama on Cloudflare Workers AI.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf9f6",
+  "theme_color": "#faf9f6",
+  "icons": [
+    {"src":"/ember-192.png","type":"image/png","sizes":"192x192","purpose":"any"},
+    {"src":"/ember-512.png","type":"image/png","sizes":"512x512","purpose":"any"},
+    {"src":"/ember-512.png","type":"image/png","sizes":"512x512","purpose":"maskable"}
+  ]
+}

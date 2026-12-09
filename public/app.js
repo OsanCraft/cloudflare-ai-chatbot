@@ -2,7 +2,7 @@ import { context, readReply } from "./chat.js";
 
 const $ = selector => document.querySelector(selector);
 const input = $("textarea"), thread = $("#thread"), form = $("form");
-const model = $("select"), send = $("#send"), dialog = $("dialog");
+const model = $("select"), send = $("#send"), dialog = $('dialog[aria-labelledby="title"]');
 const storageKey = "ember.chats.v1";
 let chats = [], current, running;
 
@@ -114,7 +114,7 @@ function openChat(chat) {
   showThread(Boolean(chat));
   notice("");
   if (chat) {
-    model.value = chat.model;
+    model.value = chat.model || "pro";
     for (const m of chat.messages) {
       const article = bubble(m.role, m.content);
       if (m.role === "assistant") format(article, m.content);
@@ -167,6 +167,7 @@ function busy(value) {
 form.onsubmit = async e => {
   e.preventDefault();
   if (running) return running.abort();
+  if (!navigator.onLine) return;
   const prompt = input.value.trim();
   if (!prompt) return input.focus();
   const controller = new AbortController();
@@ -182,7 +183,7 @@ form.onsubmit = async e => {
   const reply = bubble("assistant", "Thinking…");
   scroll();
   let failure = "Connection interrupted. Send your message again.";
-  const timeout = setTimeout(() => controller.abort("timeout"), 90000);
+  const timeout = setTimeout(() => controller.abort("timeout"), 120000);
   try {
     const result = await fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -215,7 +216,7 @@ form.onsubmit = async e => {
     if (running === controller) {
       running = null;
       busy(false);
-      if (!dialog.open) input.focus();
+      if (!$("dialog[open]") && !matchMedia("(pointer: coarse)").matches) input.focus();
     }
   }
 };

@@ -5,7 +5,10 @@ import { Readable } from "node:stream";
 import worker from "./src/worker.js";
 
 const types = { "/index.html":"text/html", "/app.js":"text/javascript", "/chat.js":"text/javascript",
-  "/style.css":"text/css", "/ember.svg":"image/svg+xml" };
+  "/style.css":"text/css", "/ember.svg":"image/svg+xml", "/phone.svg":"image/svg+xml",
+  "/manifest.webmanifest":"application/manifest+json", "/install.js":"text/javascript",
+  "/sw.js":"text/javascript", "/ember-180.png":"image/png", "/ember-192.png":"image/png",
+  "/ember-512.png":"image/png" };
 const env = {
   CHAT_LIMIT: { limit: async () => ({success:true}) },
   AI: { run: async (_, {messages}) => {

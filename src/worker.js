@@ -1,4 +1,5 @@
 const models = new Map([
+  ["pro", "@cf/openai/gpt-oss-120b"],
   ["quick", "@cf/meta/llama-3.1-8b-instruct-fast"],
   ["deep", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
 ]);
@@ -66,18 +67,18 @@ export default {
       if (!success) return error(429, "Too many requests. Try again in a minute.", { "Retry-After": "60" });
       const messages = [system, ...payload.messages.map(({ role, content }) => ({ role, content }))];
       const result = await env.AI.run(models.get(payload.model), {
-        messages, stream: false, max_tokens: 1024,
+        messages, stream: false, max_tokens: payload.model === "pro" ? 4096 : 1024,
       });
-      const reply = result?.response ?? result?.choices?.[0]?.message?.content;
+      const reply = result?.choices?.[0]?.message?.content ?? result?.response;
       if (typeof reply !== "string" || !reply.trim()) {
-        return error(502, "No answer received. Please retry.");
+        return error(502, "No final answer received. Try a shorter question or another model.");
       }
       return Response.json({ reply }, { headers: {
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
       } });
     } catch {
-      return error(503, "Ember is unavailable right now. Please retry.");
+      return error(503, "This model is unavailable. Retry or select another model.");
     }
   },
 };
