@@ -33,8 +33,15 @@
     <div id="offline" role="status" hidden>Offline. You can read saved chats. Reconnect to send a message.</div>
     <div id="notice" role="status"></div>
     <form>
+      <input type="file" id="picker" hidden accept="image/*,video/*,text/*,.txt,.md,.csv,.log,.json,.py,.js,.ts,.cpp,.java,.sql">
+      <div id="attachment" hidden>
+        <img id="thumbnail" alt="" hidden>
+        <div><strong id="filename"></strong><small id="route"></small></div>
+        <button type="button" id="remove" aria-label="Remove attachment">×</button>
+      </div>
       <textarea rows="2" maxlength="4000" placeholder="Ask Ember anything…" aria-label="Message Ember" required></textarea>
       <div class="tools">
+        <button id="attach" type="button" aria-label="Attach an image, video or text file" title="Attach an image, video or text file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11-8 8a6 6 0 0 1-8.5-8.5l8-8a4 4 0 0 1 5.7 5.7l-8 8a2 2 0 0 1-2.8-2.8l7-7"/></svg></button>
         <label><svg viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
           <select aria-label="AI model">
             <option value="pro" selected>GPT-OSS 120B</option>
@@ -43,7 +50,8 @@
           </select>
           <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
         </label>
-        <button id="send" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+        <span id="auto-model" hidden>Gemma 4 · Vision</span>
+        <button id="send" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div>
     </form>
     <div id="ideas">

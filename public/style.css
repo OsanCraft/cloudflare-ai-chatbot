@@ -121,3 +121,29 @@ main.active #panel { flex-shrink:0 }
   #install-help { padding:15px }
   #install-help h2 { font-size:18px }
 }
+.tools { justify-content:flex-start; gap:6px }
+#send { margin-left:auto; flex:none }
+#attach,#remove { padding:0; min-width:42px; min-height:42px; border-radius:50%; color:#60584f }
+#attach { background:#f4f1ec }
+#attach:hover { background:#ede7df }
+#attach svg { width:21px; height:21px }
+#remove { font-size:22px }
+#attachment { display:flex; gap:10px; align-items:center; background:#f7f5f1; border-radius:14px; margin:0 0 12px; padding:7px 6px 7px 12px }
+#attachment div { flex:1; min-width:0 }
+#attachment strong,#attachment small { display:block; font-size:14px; line-height:1.4 }
+#attachment strong { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-weight:600 }
+#attachment small { color:#665f57; font-size:12px }
+#thumbnail { width:48px; height:48px; border-radius:8px; object-fit:cover }
+#auto-model { font-size:14px; color:#a33b14; margin-left:4px; font-weight:500 }
+form.dragging { border-color:var(--orange); background:#fff8f1 }
+@media(max-width:370px){
+  .tools { gap:2px }
+  .tools label > svg:first-child { display:none }
+  .tools select { margin-left:0; padding-left:0; font-size:15px }
+  #auto-model { font-size:13px }
+}
+@media(max-height:500px){
+  #attachment { margin-bottom:4px; padding-block:1px }
+  #attachment small { display:none }
+  #thumbnail { height:32px; width:32px }
+}

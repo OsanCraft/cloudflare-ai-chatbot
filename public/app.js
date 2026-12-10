@@ -1,10 +1,63 @@
 import { context, readReply } from "./chat.js";
+import { checkFile, prepare } from "./media.js";
 
 const $ = selector => document.querySelector(selector);
 const input = $("textarea"), thread = $("#thread"), form = $("form");
 const model = $("select"), send = $("#send"), dialog = $('dialog[aria-labelledby="title"]');
 const storageKey = "ember.chats.v1";
 let chats = [], current, running;
+let selectedFile, previewURL;
+const picker = $("#picker");
+const defaults = {image:"Describe this image and explain any visible text.",
+  video:"Summarize this video in chronological order and include any available speech.",
+  text:"Summarize this text and extract its key points."};
+
+function attach(file) {
+  if (running) return;
+  let kind;
+  try { if (file) kind = checkFile(file); }
+  catch (e) { notice(e.message); return; }
+  if (previewURL) URL.revokeObjectURL(previewURL);
+  previewURL = null;
+  selectedFile = file ? {file,kind} : null;
+  picker.value = "";
+  $("#attachment").hidden = !file;
+  $("#thumbnail").hidden = kind !== "image";
+  $("#thumbnail").removeAttribute("src");
+  if (kind === "image") {
+    previewURL = URL.createObjectURL(file);
+    $("#thumbnail").src = previewURL;
+  }
+  const visual = kind === "image" || kind === "video";
+  model.closest("label").hidden = visual;
+  $("#auto-model").hidden = !visual;
+  input.required = !file;
+  input.placeholder = file ? "Ask about this " + kind + " (optional)" : "Ask Ember anything…";
+  notice("");
+  if (!file) return;
+  $("#filename").textContent = file.name;
+  $("#route").textContent = kind === "video" ? "Up to 12 frames + speech when available" :
+    kind === "image" ? "Image analysis" : "Plain text · up to 12,000 characters";
+}
+function pick(files) {
+  if (files.length > 1) return notice("Attach one file per message.");
+  if (files.length) attach(files[0]);
+}
+$("#attach").onclick = () => picker.click();
+$("#remove").onclick = () => attach(null);
+picker.onchange = () => pick(picker.files);
+document.addEventListener("paste",e => {
+  if (e.clipboardData?.files.length) { e.preventDefault(); pick(e.clipboardData.files); }
+});
+document.addEventListener("dragover",e => {
+  if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); form.classList.add("dragging"); }
+});
+document.addEventListener("dragleave",e => { if (!e.relatedTarget) form.classList.remove("dragging"); });
+document.addEventListener("drop",e => {
+  e.preventDefault();
+  form.classList.remove("dragging");
+  pick(e.dataTransfer.files);
+});
 
 // A family of rippled rings gives the welcome artwork its woven surface.
 function drawEmber() {
@@ -108,6 +161,7 @@ function format(article, text) {
 function openChat(chat) {
   running?.abort();
   running = null;
+  attach(null);
   busy(false);
   current = chat;
   thread.replaceChildren();
@@ -161,60 +215,77 @@ function busy(value) {
   send.title = value ? "Stop generating" : "Send message";
   send.setAttribute("aria-label", send.title);
   input.readOnly = model.disabled = value;
-  input.required = !value;
+  $("#attach").disabled = $("#remove").disabled = value;
+  input.required = !value && !selectedFile;
   thread.setAttribute("aria-busy", String(value));
 }
 form.onsubmit = async e => {
   e.preventDefault();
   if (running) return running.abort();
   if (!navigator.onLine) return;
-  const prompt = input.value.trim();
+  const original = input.value;
+  const file = selectedFile;
+  const prompt = original.trim() || (file ? defaults[file.kind] : "");
   if (!prompt) return input.focus();
   const controller = new AbortController();
   running = controller;
   const selected = model.value;
-  const chat = current ?? { title: prompt.slice(0,70), messages: [] };
+  const chat = current ?? { title: (original.trim() || file?.file.name || prompt).slice(0,70), messages: [] };
   const messages = context(chat.messages, prompt);
   notice("");
   showThread(true);
   busy(true);
   compose("");
-  const question = bubble("user", prompt);
+  const fileLabel = file ? "[" + file.kind + " · " + file.file.name.slice(0,80) + "]\n" : "";
+  const question = bubble("user", fileLabel + prompt);
   const reply = bubble("assistant", "Thinking…");
   scroll();
   let failure = "Connection interrupted. Send your message again.";
-  const timeout = setTimeout(() => controller.abort("timeout"), 120000);
+  const timeout = setTimeout(() => controller.abort("timeout"), file ? 180000 : 120000);
+  let preparing = Boolean(file);
   try {
+    const attachment = file ? await prepare(file.file,controller.signal,text => {reply.textContent=text;}) : undefined;
+    controller.signal.throwIfAborted();
+    preparing = false;
+    if (file) reply.textContent = file.kind === "video" ? "Analyzing video…" : "Reading " + file.kind + "…";
+    const headers = { "Content-Type": "application/json" };
+    if (attachment) headers["X-Ember-Attachment"] = "1";
     const result = await fetch("/api/chat", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: selected, messages }), signal: controller.signal,
+      method: "POST", headers,
+      body: JSON.stringify({ model: selected, messages, attachment }), signal: controller.signal,
     });
     if (!result.ok) {
       failure = (await result.json()).error || failure;
       throw new Error("Chat request failed");
     }
-    const answer = await readReply(result);
+    let meta;
+    const answer = await readReply(result, value => { meta = value; });
     if (running !== controller) return;
     controller.signal.throwIfAborted();
     const follow = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 90;
-    format(reply, answer);
-    chat.messages.push(messages.at(-1), {role:"assistant",content:answer});
+    const note = attachment?.kind === "video" ?
+      "Analyzed " + attachment.frames + " sampled frames" + (meta.speech ? " and a speech transcript." : " only. No speech transcript available.") + "\n\n" : "";
+    format(reply, note + answer);
+    chat.messages.push({role:"user",content:(fileLabel+prompt).slice(0,4000)}, {role:"assistant",content:note+answer});
     chat.model = selected;
     current = chat;
     chats = [chat, ...chats.filter(c => c !== chat)].slice(0, 30);
     save();
     if (follow) reply.scrollIntoView({ block: "nearest" });
-  } catch {
+  } catch (err) {
     if (running !== controller) return;
     question.remove();
     reply.remove();
     showThread(Boolean(current));
-    compose(prompt);
+    compose(original);
+    if (preparing) failure = err.message;
+    if (controller.signal.reason === "timeout") failure = "Request timed out. Please retry.";
     notice(controller.signal.aborted && controller.signal.reason !== "timeout" ? "Stopped. Your prompt is ready to edit." : failure);
   } finally {
     clearTimeout(timeout);
     if (running === controller) {
       running = null;
+      if (file && question.isConnected) attach(null);
       busy(false);
       if (!$("dialog[open]") && !matchMedia("(pointer: coarse)").matches) input.focus();
     }

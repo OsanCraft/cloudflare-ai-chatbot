@@ -1,7 +1,7 @@
 // Only cache public assets. Prompts, API replies and local history never enter this cache.
-const version = "ember-shell-v1";
+const version = "ember-shell-v2";
 const assets = ["/", "/style.css", "/app.js", "/chat.js", "/install.js", "/ember.svg",
-  "/phone.svg", "/manifest.webmanifest", "/ember-180.png", "/ember-192.png", "/ember-512.png"];
+  "/media.js", "/phone.svg", "/manifest.webmanifest", "/ember-180.png", "/ember-192.png", "/ember-512.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(version).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));

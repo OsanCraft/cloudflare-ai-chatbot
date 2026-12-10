@@ -12,10 +12,11 @@ export function context(history, prompt) {
   return messages;
 }
 
-export async function readReply(response) {
+export async function readReply(response, onMetadata) {
   const data = await response.json();
   if (typeof data?.reply !== "string" || !data.reply.trim()) {
     throw new Error("Missing reply");
   }
+  onMetadata?.({speech:data.speech});
   return data.reply;
 }

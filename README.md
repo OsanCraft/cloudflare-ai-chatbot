@@ -11,6 +11,20 @@ Open [Ember](https://cloudflare-ai-chatbot.feonamusi.workers.dev/) and tap **Get
 
 Install on the device where you want to keep your conversations. Chat history stays in each browser or installed app and does not sync between devices. After the first online visit, a service worker caches the interface for offline reading on supported browsers. It never caches chat API requests or answers. Sending a prompt requires internet access.
 
+## Send a file
+
+Tap the paperclip, paste a screenshot, or drop one file into the chat. Type a question or leave the message blank for a summary, then press Send. Ember selects the processing path automatically.
+
+| Input | Processing |
+| --- | --- |
+| Typed message or UTF-8 text file | Selected text model, defaulting to GPT-OSS 120B. Text files can contain up to 12,000 characters and 64 KiB. |
+| Photo or screenshot | The browser scales the image to a maximum side of 1,800 pixels and sends a JPEG to Gemma 4 26B. Images up to 20 MiB are supported. |
+| Video up to 2 minutes and 80 MiB | The browser samples up to 12 timestamped frames and attempts to extract mono audio. Whisper transcribes available speech. Gemma 4 analyzes the frame sheet and transcript. |
+
+Video sampling can miss brief events, small text and motion between frames. Audio decoding depends on the browser and codec. Use H.264/AAC MP4 for compatibility. Each video answer states whether a transcript was available.
+
+Files are processed only after you press Send. Prepared media and recent chat context go to Cloudflare. Local history keeps the filename, question and answer, without the file, image data or separate transcript. Reattach the file for questions that require another inspection.
+
 ## Try it locally
 
 Use Node.js 22 or later and npm. No build or package installation is needed for the offline preview or tests.
@@ -51,7 +65,7 @@ Wrangler prints the deployed URL. This repository uses Cloudflare Workers Builds
 
 ## Operational limits
 
-The Worker accepts up to 64 KiB per request, 4,000 characters per prompt, 15 messages and 16,000 characters of context. GPT-OSS 120B has a 4,096-token generation budget, including reasoning. The Llama models each have a 1,024-token budget. The app only displays the final answer.
+The Worker accepts up to 64 KiB for text requests and 8 MiB for prepared attachment requests, 4,000 characters per prompt, 15 messages and 16,000 characters of conversation context. GPT-OSS 120B has a 4,096-token generation budget, including reasoning. Gemma 4 has a 2,048-token budget and the Llama models each have a 1,024-token budget. The app only displays the final answer.
 
 Deployment enables a public workers.dev endpoint. The [rate limiter](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) allows approximately 10 requests per minute per IP per Cloudflare location. Shared networks can hit this limit together. It does not enforce a global spending cap. Review [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) before sharing the URL. For a private deployment, restrict access with Cloudflare Access.
 
