@@ -158,6 +158,35 @@ function format(article, text) {
   article.append(copy);
 }
 
+// Animate only fresh replies. The full text is already available for copying.
+function reveal(article) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !article.animate) return;
+  const pieces = [];
+  const groupSize = Math.max(2, Math.ceil(article.textContent.length / 300));
+  for (const node of [...article.childNodes]) {
+    if (node.nodeName === "BUTTON") continue;
+    if (node.nodeType !== Node.TEXT_NODE) {
+      pieces.push(node);
+      continue;
+    }
+    const words = node.data.match(/\s+|\S+\s*/gu);
+    if (!words) continue;
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < words.length; i += groupSize) {
+      const span = document.createElement("span");
+      span.textContent = words.slice(i, i + groupSize).join("");
+      fragment.append(span);
+      pieces.push(span);
+    }
+    node.replaceWith(fragment);
+  }
+  // Keep long answers readable without making the user wait for every word.
+  const step = Math.min(95, 1800 / Math.max(1, pieces.length - 1));
+  pieces.forEach((piece, i) => piece.animate([{opacity:0}, {opacity:1}], {
+    duration: 540, delay: i * step, easing: "ease-out", fill: "backwards",
+  }));
+}
+
 function openChat(chat) {
   running?.abort();
   running = null;
@@ -267,6 +296,7 @@ form.onsubmit = async e => {
       (attachment?.kind === "video" ?
       "Analyzed " + attachment.frames + " sampled frames" + (meta.speech ? " and a speech transcript." : " only. No speech transcript available.") + "\n\n" : "");
     format(reply, note + answer);
+    reveal(reply);
     chat.messages.push({role:"user",content:(fileLabel+prompt).slice(0,4000)}, {role:"assistant",content:note+answer});
     chat.model = selected;
     current = chat;

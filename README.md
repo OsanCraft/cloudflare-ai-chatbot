@@ -61,7 +61,7 @@ Wrangler prints the deployed URL. This repository uses Cloudflare Workers Builds
 ## How it works
 
 - The browser sends a JSON POST to `/api/chat` with a model alias (`pro`, `qwen`, `quick` or `deep`) and alternating user and assistant messages. Enter sends a message. Shift+Enter inserts a line break.
-- The Worker checks the origin, body size, conversation structure and model. It adds its own system instruction and calls the [Workers AI binding](https://developers.cloudflare.com/workers-ai/configuration/bindings/). The Worker returns one JSON object with a `reply` field. The browser displays the entire answer at once.
+- The Worker checks the origin, body size, conversation structure and model. It adds its own system instruction and calls the [Workers AI binding](https://developers.cloudflare.com/workers-ai/configuration/bindings/). The Worker returns one JSON object with a `reply` field. The browser gently fades in each new answer after receiving the complete JSON response. Saved chats and reduced-motion mode display answers immediately.
 - The browser keeps the 30 most recently updated chats in local storage. Anyone with access to the same browser profile can read them. Only recent context travels with each request. The app has no conversation database. Deleting a local chat does not affect Cloudflare's processing of earlier requests.
 - The client restores the original prompt on cancellation or interruption. It renders model text using DOM text nodes, with basic support for bold, inline code and fenced code.
 
