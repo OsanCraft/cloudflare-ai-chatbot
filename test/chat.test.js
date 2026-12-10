@@ -92,3 +92,21 @@ test("reject empty or malformed model output", async () => {
 test("the client rejects incomplete JSON without displaying a partial reply", async () => {
   await assert.rejects(readReply(new Response('{"reply":"unfinished')));
 });
+
+test("Qwen uses server-controlled reasoning and only returns a complete final answer",async()=>{
+  for (const [content,finish_reason,status] of [
+    ["<think>hidden</think>42","stop",200],["<think>unfinished","stop",502],["partial","length",502]
+  ]) {
+    const res=await post({...good,model:"qwen",reasoning_effort:"low",stream:true},{
+      CHAT_LIMIT:allowed, AI:{run:async(id,input)=>{
+        assert.equal(id,"@cf/qwen/qwen3.8-27b");
+        assert.equal(input.reasoning_effort,"xhigh");
+        assert.equal(input.max_tokens,8192);
+        assert.equal(input.stream,false);
+        return {choices:[{finish_reason,message:{content}}]};
+      }},
+    });
+    assert.equal(res.status,status);
+    if(status===200) assert.deepEqual(await res.json(),{reply:"42"});
+  }
+});

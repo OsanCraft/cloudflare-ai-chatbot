@@ -20,7 +20,8 @@ test("GPT-OSS is the default and returns only the final answer", async () => {
   });
   assert.equal(call.model, "@cf/openai/gpt-oss-120b");
   assert.equal(call.input.stream,false);
-  assert.equal(call.input.max_tokens,4096);
+  assert.equal(call.input.max_tokens,8192);
+  assert.equal(call.input.reasoning_effort,"high");
   assert.deepEqual(await res.json(),{reply:"Hello!"});
 });
 

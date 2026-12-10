@@ -241,7 +241,7 @@ form.onsubmit = async e => {
   const reply = bubble("assistant", "Thinking…");
   scroll();
   let failure = "Connection interrupted. Send your message again.";
-  const timeout = setTimeout(() => controller.abort("timeout"), file ? 180000 : 120000);
+  const timeout = setTimeout(() => controller.abort("timeout"), file || ["pro","qwen"].includes(selected) ? 240000 : 120000);
   let preparing = Boolean(file);
   try {
     const attachment = file ? await prepare(file.file,controller.signal,text => {reply.textContent=text;}) : undefined;
@@ -263,8 +263,9 @@ form.onsubmit = async e => {
     if (running !== controller) return;
     controller.signal.throwIfAborted();
     const follow = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 90;
-    const note = attachment?.kind === "video" ?
-      "Analyzed " + attachment.frames + " sampled frames" + (meta.speech ? " and a speech transcript." : " only. No speech transcript available.") + "\n\n" : "";
+    const note = (meta.fallback ? "Used " + meta.fallback + " because Qwen was unavailable.\n\n" : "") +
+      (attachment?.kind === "video" ?
+      "Analyzed " + attachment.frames + " sampled frames" + (meta.speech ? " and a speech transcript." : " only. No speech transcript available.") + "\n\n" : "");
     format(reply, note + answer);
     chat.messages.push({role:"user",content:(fileLabel+prompt).slice(0,4000)}, {role:"assistant",content:note+answer});
     chat.model = selected;

@@ -136,7 +136,10 @@ main.active #panel { flex-shrink:0 }
 #thumbnail { width:48px; height:48px; border-radius:8px; object-fit:cover }
 #auto-model { font-size:14px; color:#a33b14; margin-left:4px; font-weight:500 }
 form.dragging { border-color:var(--orange); background:#fff8f1 }
-@media(max-width:370px){
+.tools label { min-width:0 }
+.tools select { min-width:0; text-overflow:ellipsis }
+#send,#attach { flex-shrink:0 }
+@media(max-width:420px){
   .tools { gap:2px }
   .tools label > svg:first-child { display:none }
   .tools select { margin-left:0; padding-left:0; font-size:15px }

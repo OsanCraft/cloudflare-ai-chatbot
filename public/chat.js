@@ -17,6 +17,6 @@ export async function readReply(response, onMetadata) {
   if (typeof data?.reply !== "string" || !data.reply.trim()) {
     throw new Error("Missing reply");
   }
-  onMetadata?.({speech:data.speech});
+  onMetadata?.({speech:data.speech, fallback:data.fallback});
   return data.reply;
 }

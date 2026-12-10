@@ -1,7 +1,8 @@
-import { infer, validAttachment } from "./media.js";
+import { infer, qwen, validAttachment } from "./media.js";
 
 const models = new Map([
   ["pro", "@cf/openai/gpt-oss-120b"],
+  ["qwen", qwen],
   ["quick", "@cf/meta/llama-3.1-8b-instruct-fast"],
   ["deep", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
 ]);

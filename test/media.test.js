@@ -6,7 +6,7 @@ import {checkFile, prepare, timesFor, wav} from "../public/media.js";
 const image = "data:image/jpeg;base64," + Buffer.from([255,216,255,...Array(50).fill(1),255,217]).toString("base64");
 const audio = Buffer.from(wav(new Float32Array(160))).toString("base64");
 const video = {kind:"video",image,audio,frames:8,duration:4};
-async function submit(attachment, {transcript="Good morning", allow=true}={}) {
+async function submit(attachment, {transcript="Good morning", allow=true, busy=false}={}) {
   const calls = [];
   const response = await worker.fetch(new Request("https://example.org/api/chat",{
     method:"POST", headers:{"content-type":"application/json","X-Ember-Attachment":"1"},
@@ -15,6 +15,7 @@ async function submit(attachment, {transcript="Good morning", allow=true}={}) {
     CHAT_LIMIT:{limit:async()=>({success:allow})},
     AI:{run:async(model,input)=>{
       calls.push({model,input});
+      if (busy && model.includes("qwen")) throw Error("Busy");
       if (model.includes("whisper")) {
         if (!transcript) throw Error("No transcript");
         return {text:transcript};
@@ -47,9 +48,10 @@ test("plain text stays on the selected language model",async()=>{
 test("photos switch to vision and use one inline image",async()=>{
   const {calls,body} = await submit({kind:"image",image});
   assert.equal(calls.length,1);
-  assert.match(calls[0].model,/gemma-4/);
+  assert.match(calls[0].model,/qwen3[.]8-27b/);
   assert.equal(calls[0].input.messages.at(-1).content[1].image_url.url,image);
   assert.equal(calls[0].input.stream,false);
+  assert.equal(calls[0].input.reasoning_effort,"xhigh");
   assert.deepEqual(body,{reply:"Done"});
 });
 
@@ -57,7 +59,7 @@ test("video merges the frame sheet with transcribed speech",async()=>{
   const {calls,body} = await submit(video);
   assert.match(calls[0].model,/whisper/);
   assert.equal(calls[0].input.audio,audio);
-  assert.match(calls[1].model,/gemma-4/);
+  assert.match(calls[1].model,/qwen3[.]8-27b/);
   assert.match(calls[1].input.messages.at(-1).content[0].text,/8 sampled frames.*\nGood morning/);
   assert.equal(body.speech,true);
 });
@@ -80,4 +82,14 @@ test("reject remote URLs, malformed attachments and rate-limited media before in
   const limited=await submit(video,{allow:false});
   assert.equal(limited.status,429);
   assert.equal(limited.calls.length,0);
+});
+
+test("vision fallback is disclosed and reuses the transcript",async()=>{
+  const {calls,body} = await submit(video,{busy:true});
+  assert.equal(calls.length,3);
+  assert.match(calls[2].model,/gemma-4/);
+  assert.equal(calls[2].input.stream,false);
+  assert.equal(calls[2].input.reasoning_effort,undefined);
+  assert.equal(body.fallback,"Gemma 4");
+  assert.equal(body.speech,true);
 });

@@ -1,5 +1,5 @@
 // Only cache public assets. Prompts, API replies and local history never enter this cache.
-const version = "ember-shell-v2";
+const version = "ember-shell-v3";
 const assets = ["/", "/style.css", "/app.js", "/chat.js", "/install.js", "/ember.svg",
   "/media.js", "/phone.svg", "/manifest.webmanifest", "/ember-180.png", "/ember-192.png", "/ember-512.png"];
 

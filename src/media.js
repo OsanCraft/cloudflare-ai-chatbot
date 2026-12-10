@@ -1,4 +1,5 @@
-const vision = "@cf/google/gemma-4-26b-a4b-it";
+export const qwen = "@cf/qwen/qwen3.8-27b";
+const backupVision = "@cf/google/gemma-4-26b-a4b-it";
 const whisper = "@cf/openai/whisper-large-v3-turbo";
 const prefix = "data:image/jpeg;base64,";
 
@@ -53,9 +54,32 @@ export async function infer(ai, model, messages, item, signal) {
     ];
   }
   signal?.throwIfAborted();
-  const output = await ai.run(visual ? vision : model,{
-    messages, stream:false, max_tokens:visual ? 2048 : model.includes("gpt-oss") ? 4096 : 1024,
-  });
-  result.reply = output?.choices?.[0]?.message?.content ?? output?.response;
+  const run = async id => {
+    signal?.throwIfAborted();
+    const options = id === qwen ? {reasoning_effort:"xhigh", max_tokens:8192}
+      : id === "@cf/openai/gpt-oss-120b" ? {reasoning_effort:"high", max_tokens:8192}
+      : {max_tokens:id === backupVision ? 4096 : 1024};
+    const output = await ai.run(id, {messages, stream:false, ...options});
+    const choice = output?.choices?.[0];
+    if (choice?.finish_reason === "length") return;
+    const content = choice?.message?.content ?? output?.response;
+    if (typeof content !== "string") return;
+    // Some providers put a thinking block in the answer instead of a separate field.
+    if (/^\s*<think>/i.test(content) && !/<\/think>/i.test(content)) return;
+    return content.replace(/^\s*<think>[\s\S]*?<\/think>\s*/i,"");
+  };
+  if (!visual) {
+    result.reply = await run(model);
+    return result;
+  }
+  try {
+    result.reply = await run(qwen);
+  } catch (err) {
+    if (signal?.aborted || err?.status === 429) throw err;
+  }
+  if (!result.reply?.trim()) {
+    result.reply = await run(backupVision);
+    result.fallback = "Gemma 4";
+  }
   return result;
 }

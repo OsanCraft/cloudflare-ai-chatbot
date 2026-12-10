@@ -1,6 +1,6 @@
 # Ember
 
-Ember is an AI chatbot built on Cloudflare Workers and Workers AI. The same Worker serves a responsive browser client and a small chat API. Use GPT-OSS 120B by default or choose Llama 3.1 8B or Llama 3.3 70B, cancel a pending request, copy formatted answers, and resume a conversation from History.
+Ember is an AI chatbot built on Cloudflare Workers and Workers AI. The same Worker serves a responsive browser client and a small chat API. Use GPT-OSS 120B with high reasoning by default or choose Qwen 3.8 27B with extra-high reasoning, Llama 3.1 8B or Llama 3.3 70B, cancel a pending request, copy formatted answers, and resume a conversation from History.
 
 ## Install on your phone
 
@@ -18,10 +18,12 @@ Tap the paperclip, paste a screenshot, or drop one file into the chat. Type a qu
 | Input | Processing |
 | --- | --- |
 | Typed message or UTF-8 text file | Selected text model, defaulting to GPT-OSS 120B. Text files can contain up to 12,000 characters and 64 KiB. |
-| Photo or screenshot | The browser scales the image to a maximum side of 1,800 pixels and sends a JPEG to Gemma 4 26B. Images up to 20 MiB are supported. |
-| Video up to 2 minutes and 80 MiB | The browser samples up to 12 timestamped frames and attempts to extract mono audio. Whisper transcribes available speech. Gemma 4 analyzes the frame sheet and transcript. |
+| Photo or screenshot | The browser scales the image to a maximum side of 1,800 pixels and sends a JPEG to Qwen 3.8 27B. Images up to 20 MiB are supported. |
+| Video up to 2 minutes and 80 MiB | The browser samples up to 12 timestamped frames and attempts to extract mono audio. Whisper transcribes available speech. Qwen 3.8 analyzes the frame sheet and transcript. |
 
 Video sampling can miss brief events, small text and motion between frames. Audio decoding depends on the browser and codec. Use H.264/AAC MP4 for compatibility. Each video answer states whether a transcript was available.
+
+If Qwen cannot complete visual analysis, Ember can retry with Gemma 4 26B. The reply identifies this fallback. Higher reasoning settings can increase latency and quota usage.
 
 Files are processed only after you press Send. Prepared media and recent chat context go to Cloudflare. Local history keeps the filename, question and answer, without the file, image data or separate transcript. Reattach the file for questions that require another inspection.
 
@@ -58,14 +60,14 @@ Wrangler prints the deployed URL. This repository uses Cloudflare Workers Builds
 
 ## How it works
 
-- The browser sends a JSON POST to `/api/chat` with a model alias (`pro`, `quick` or `deep`) and alternating user and assistant messages. Enter sends a message. Shift+Enter inserts a line break.
+- The browser sends a JSON POST to `/api/chat` with a model alias (`pro`, `qwen`, `quick` or `deep`) and alternating user and assistant messages. Enter sends a message. Shift+Enter inserts a line break.
 - The Worker checks the origin, body size, conversation structure and model. It adds its own system instruction and calls the [Workers AI binding](https://developers.cloudflare.com/workers-ai/configuration/bindings/). The Worker returns one JSON object with a `reply` field. The browser displays the entire answer at once.
 - The browser keeps the 30 most recently updated chats in local storage. Anyone with access to the same browser profile can read them. Only recent context travels with each request. The app has no conversation database. Deleting a local chat does not affect Cloudflare's processing of earlier requests.
 - The client restores the original prompt on cancellation or interruption. It renders model text using DOM text nodes, with basic support for bold, inline code and fenced code.
 
 ## Operational limits
 
-The Worker accepts up to 64 KiB for text requests and 8 MiB for prepared attachment requests, 4,000 characters per prompt, 15 messages and 16,000 characters of conversation context. GPT-OSS 120B has a 4,096-token generation budget, including reasoning. Gemma 4 has a 2,048-token budget and the Llama models each have a 1,024-token budget. The app only displays the final answer.
+The Worker accepts up to 64 KiB for text requests and 8 MiB for prepared attachment requests, 4,000 characters per prompt, 15 messages and 16,000 characters of conversation context. GPT-OSS 120B and Qwen 3.8 each have an 8,192-token generation budget, including reasoning. Gemma 4 has a 4,096-token budget and the Llama models each have a 1,024-token budget. The app only displays the final answer.
 
 Deployment enables a public workers.dev endpoint. The [rate limiter](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) allows approximately 10 requests per minute per IP per Cloudflare location. Shared networks can hit this limit together. It does not enforce a global spending cap. Review [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) before sharing the URL. For a private deployment, restrict access with Cloudflare Access.
 
